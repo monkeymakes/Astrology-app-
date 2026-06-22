@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planet KT — Rising Sign Reveal (preview)</title>
+<style>
+  :root{
+    --bg:#0a0c18;
+    --bg-2:#11142a;
+    --panel:#141832;
+    --ink:#ece7da;
+    --muted:#9a93a8;
+    --line:rgba(201,165,92,.22);
+    --gold:#c9a55c;
+    --gold-bright:#e6c884;
+    /* pastel per-element */
+    --fire:#f0a987;
+    --earth:#b6c79b;
+    --air:#c8bce8;
+    --water:#97c4d8;
+    --display:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
+    --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+    --accent:var(--gold);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:
+      radial-gradient(1200px 700px at 70% -10%, #1b1f3d 0%, transparent 60%),
+      radial-gradient(900px 600px at 10% 110%, #181433 0%, transparent 55%),
+      var(--bg);
+    color:var(--ink);
+    font-family:var(--display);
+    min-height:100vh;
+    display:flex;align-items:center;justify-content:center;
+    padding:32px 18px;
+  }
+  .frame{width:min(880px,100%)}
+
+  /* ---- eyebrow / labels ---- */
+  .kicker{
+    font-family:var(--mono);
+    font-size:11px;letter-spacing:.34em;text-transform:uppercase;
+    color:var(--muted);
+  }
+
+  /* ---- the sky stage (placeholder for the real casting animation) ---- */
+  .sky{
+    position:relative;height:340px;border-radius:16px;overflow:hidden;
+    border:1px solid var(--line);
+    background:
+      radial-gradient(2px 2px at 20% 30%, rgba(255,255,255,.7), transparent 60%),
+      radial-gradient(1.5px 1.5px at 65% 22%, rgba(255,255,255,.6), transparent 60%),
+      radial-gradient(1.5px 1.5px at 80% 60%, rgba(255,255,255,.55), transparent 60%),
+      radial-gradient(2px 2px at 35% 72%, rgba(255,255,255,.5), transparent 60%),
+      radial-gradient(1.5px 1.5px at 50% 50%, rgba(255,255,255,.5), transparent 60%),
+      linear-gradient(160deg,#0c1026,#0a0c18);
+  }
+  .ring{
+    position:absolute;inset:0;margin:auto;width:230px;height:230px;
+    animation:spin 32s linear infinite;
+    transition:opacity .8s ease, transform 1.2s cubic-bezier(.2,.8,.2,1);
+  }
+  .ring .glyph{
+    position:absolute;left:50%;top:50%;
+    font-size:18px;color:var(--gold);opacity:.85;
+    transform:translate(-50%,-50%) rotate(var(--a)) translateY(-104px) rotate(calc(-1*var(--a)));
+  }
+  .ring circle{fill:none;stroke:var(--line);stroke-width:1}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .sky.cast .ring{opacity:.18;transform:scale(1.35)}
+  .castbtn{
+    position:absolute;left:50%;bottom:18px;transform:translateX(-50%);
+    font-family:var(--mono);font-size:11px;letter-spacing:.24em;text-transform:uppercase;
+    color:var(--bg);background:var(--gold);border:0;border-radius:999px;
+    padding:9px 18px;cursor:pointer;transition:opacity .4s,background .2s;
+  }
+  .castbtn:hover{background:var(--gold-bright)}
+  .sky.cast .castbtn{opacity:0;pointer-events:none}
+
+  /* ---- the reveal card ---- */
+  .reveal{
+    margin-top:22px;opacity:0;transform:translateY(14px);
+    transition:opacity .9s ease .25s, transform .9s cubic-bezier(.2,.8,.2,1) .25s;
+  }
+  .reveal.show{opacity:1;transform:none}
+
+  .card{
+    --el:var(--gold);
+    border:1px solid var(--line);border-radius:16px;
+    background:linear-gradient(180deg,rgba(20,24,50,.85),rgba(13,16,36,.85));
+    padding:30px 30px 26px;position:relative;overflow:hidden;
+  }
+  .card::before{
+    content:"";position:absolute;inset:0 auto 0 0;width:3px;
+    background:linear-gradient(180deg,transparent,var(--el),transparent);
+  }
+  .card[data-element="Fire"]{--el:var(--fire)}
+  .card[data-element="Earth"]{--el:var(--earth)}
+  .card[data-element="Air"]{--el:var(--air)}
+  .card[data-element="Water"]{--el:var(--water)}
+
+  .head{display:flex;align-items:flex-start;gap:20px}
+  .seal{
+    flex:0 0 auto;width:86px;height:86px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:40px;color:var(--el);
+    border:1px solid color-mix(in srgb, var(--el) 55%, transparent);
+    background:radial-gradient(circle at 50% 35%, color-mix(in srgb,var(--el) 16%, transparent), transparent 70%);
+  }
+  .titles{flex:1 1 auto;min-width:0}
+  h1{font-size:38px;line-height:1.04;margin:.1em 0 .12em;font-weight:600;letter-spacing:.01em}
+  .meta{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+  .meta b{color:var(--el);font-weight:600}
+  .essence{font-style:italic;color:#d9d2e4;font-size:18px;margin:18px 0 14px;line-height:1.45}
+  .body p{margin:0 0 14px;line-height:1.62;font-size:16px;color:#d7d1c6}
+  .work{
+    font-family:var(--mono);font-size:12.5px;line-height:1.6;letter-spacing:.02em;
+    color:var(--ink);border-top:1px solid var(--line);padding-top:14px;margin-top:4px;
+  }
+  .work .lab{color:var(--el);letter-spacing:.18em;text-transform:uppercase;font-size:10.5px;display:block;margin-bottom:5px}
+
+  details.trad{margin-top:16px;border-top:1px dashed var(--line);padding-top:12px}
+  details.trad summary{
+    cursor:pointer;font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;
+    text-transform:uppercase;color:var(--muted);list-style:none;
+  }
+  details.trad summary::-webkit-details-marker{display:none}
+  details.trad summary::before{content:"+ ";color:var(--el)}
+  details.trad[open] summary::before{content:"\2212 "}
+  .trad-body{font-size:13px;color:var(--muted);line-height:1.6;margin-top:10px}
+  .trad-body b{color:#cfc8d8;font-weight:600}
+
+  /* ---- sign chooser ---- */
+  .chooser{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px;justify-content:center}
+  .chooser button{
+    font-family:var(--mono);font-size:16px;width:38px;height:38px;border-radius:10px;
+    color:var(--muted);background:transparent;border:1px solid var(--line);cursor:pointer;
+    transition:all .18s;
+  }
+  .chooser button:hover{color:var(--gold);border-color:var(--gold)}
+  .chooser button[aria-current="true"]{color:var(--bg);background:var(--gold);border-color:var(--gold)}
+
+  :focus-visible{outline:2px solid var(--gold-bright);outline-offset:3px;border-radius:8px}
+
+  .note{margin:26px auto 0;max-width:720px;text-align:center;color:var(--muted);
+    font-family:var(--mono);font-size:11px;letter-spacing:.04em;line-height:1.7}
+
+  @media (max-width:560px){
+    h1{font-size:30px}
+    .head{gap:14px}
+    .seal{width:68px;height:68px;font-size:32px}
+    .sky{height:280px}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .ring{animation:none}
+    .reveal,.sky.cast .ring{transition:none}
+  }
+</style>
+</head>
+<body>
+  <div class="frame">
+    <div class="kicker" style="margin:0 0 10px 4px">Planet KT &middot; preview</div>
+
+    <div class="sky" id="sky" aria-label="Casting the sky">
+      <svg class="ring" id="ring" viewBox="0 0 230 230" aria-hidden="true">
+        <circle cx="115" cy="115" r="104"></circle>
+        <circle cx="115" cy="115" r="78" style="stroke-dasharray:2 8;opacity:.6"></circle>
+      </svg>
+      <button class="castbtn" id="castbtn" type="button">Cast the sky</button>
+    </div>
+
+    <div class="reveal" id="reveal" aria-live="polite">
+      <div class="card" id="card" data-element="Fire">
+        <div class="head">
+          <div class="seal" id="seal">&#9800;</div>
+          <div class="titles">
+            <div class="kicker">Your rising sign</div>
+            <h1 id="sname">Aries</h1>
+            <div class="meta"><b id="el">Fire</b> &middot; <span id="mod">Cardinal</span> &middot; ruled by <span id="rule">Mars</span></div>
+          </div>
+        </div>
+        <p class="essence" id="essence"></p>
+        <div class="body"><p id="character"></p></div>
+        <div class="work"><span class="lab">The work</span><span id="work"></span></div>
+        <details class="trad">
+          <summary>In the old tradition</summary>
+          <div class="trad-body">
+            <p style="margin:.2em 0">Type: <b id="arch"></b></p>
+            <p style="margin:.2em 0">Born with this rising: <span id="natives"></span></p>
+          </div>
+        </details>
+      </div>
+
+      <div class="chooser" id="chooser" role="group" aria-label="Preview each sign"></div>
+    </div>
+
+    <p class="note">Preview only. The 12 readings are cleaned from C. Aq. Libra, <em>Astrology: Its Technics and Ethics</em> (1917, public domain). Drop this reveal in after the casting animation in planet-kt.html.</p>
+  </div>
+
+<script>
+const SIGNS = [
+ {key:"aries",name:"Aries",glyph:"\u2648",element:"Fire",modality:"Cardinal",ruler:"Mars",
+  essence:"The pioneer who shrinks from nothing.",
+  character:"Violent, hasty, impulsive, courageous. Aries dares to undertake anything and goes through thick and thin, sustained by robust health. It cannot bear an inferior position and wishes to be at the head, whether suited to it or not, so under this sign fall the pioneers and the leaders. It acts quickly and with great enthusiasm, fond of argument and drawn to study and research.",
+  work:"Conquer rudeness, impatience, and irritability; cultivate kindness, patience, and rest. Movement in open nature is a necessity.",
+  archetype:"the Englishman",natives:["King George V","Annie Besant","Oliver Cromwell","Carmen Sylva"]},
+ {key:"taurus",name:"Taurus",glyph:"\u2649",element:"Earth",modality:"Fixed",ruler:"Venus",
+  essence:"Constant and practical, immovable once roused.",
+  character:"Practical and diplomatic, phlegmatic and slow to temper, but dangerous once that passion is finally roused, like the raging bull. Self-assertion and constancy are its strengths, hardening into conceit and obstinacy when afflicted. Taurus often carries musical talent and a fine voice, with strong likes and dislikes and a reserved nature.",
+  work:"Loosen the attachment to material things and overcome the lazy tendency.",
+  archetype:"the Irishman",natives:["George Washington","Ulysses S. Grant"]},
+ {key:"gemini",name:"Gemini",glyph:"\u264A",element:"Air",modality:"Mutable",ruler:"Mercury",
+  essence:"Quick, restless intellect; the orator.",
+  character:"A strong, agile intellect, restless mentally as physically, with a quick gait and ever-moving hands. The lower type runs talkative, cunning, and diffusive; the higher produces professional minds and excellent orators. Gemini is silent only when held fast.",
+  work:"Silence cold positivism and let intuition work; cultivate duty and self-control to master nervous strain.",
+  archetype:"the Belgian (Walloon)",natives:["Richard Wagner","Lord Tennyson","Dante","Bernard Shaw"]},
+ {key:"cancer",name:"Cancer",glyph:"\u264B",element:"Water",modality:"Cardinal",ruler:"Moon",
+  essence:"Sensitive and changeable; the motherly keynote.",
+  character:"Shy, timid, and oversensitive to its surroundings, Cancer needs domesticity and sympathy. Changeable and subject to moods, yet tenacious once it has chosen an ideal, holding fast to what it has. The sign of sensitive people and mediums; its keynote is always the motherly, cherishing, and sympathetic.",
+  work:"Cultivate hope and faith, overcome the leaning toward hypochondria, and steady the fluctuating temper.",
+  archetype:"the native of Holland",natives:["Leo Tolstoy","Tchaikovsky","H. P. Blavatsky","Kaiser Wilhelm II","\u00c9mile Zola"]},
+ {key:"leo",name:"Leo",glyph:"\u264C",element:"Fire",modality:"Fixed",ruler:"Sun",
+  essence:"Generous, proud, born to rule.",
+  character:"Broad-shouldered and well-built, with an authoritative voice and glance. When appreciated, Leo is a generous and courteous friend; when afflicted, it suffers conceit and inaccessibility. Courage is a chief virtue, and the love of ruling gives the life its ups and downs. Even a Leo beggar takes alms with a majestic gesture.",
+  work:"Conquer vanity and learn to live in harmony with one's surroundings.",
+  archetype:"the Frenchman",natives:["Otto von Bismarck","Pierpont Morgan","Adeline Patti","Alan Leo"]},
+ {key:"virgo",name:"Virgo",glyph:"\u264D",element:"Earth",modality:"Mutable",ruler:"Mercury",
+  essence:"Perception and discernment; the quiet critic.",
+  character:"Quiet, reserved, intelligent, inventive, persevering, and systematic. The intellect equals Gemini's but without the restlessness, producing capable people who get on through both industry and mind. The weak side is a pronounced inclination to criticism, and in the lower type a coldness and egoism found in no other sign so strongly. Hopeful under all circumstances.",
+  work:"Strive after a broader conception of things and conquer egoism.",
+  archetype:"the Swiss",natives:["Czar Nicholas II","Melanchthon","Guy de Maupassant"]},
+ {key:"libra",name:"Libra",glyph:"\u264E",element:"Air",modality:"Cardinal",ruler:"Venus",
+  essence:"Courteous and just; the sign of the balance.",
+  character:"Courteous, kind, helpful, and usually sympathetic, though sometimes indolent. The will is weak, so Libra is strongly ruled by circumstance and outward influence, often the slave of its own feelings, and tries to evade unpleasantness at any cost. Its greatest virtues are honesty and a strong feeling of justice. In the sign of the balance, the soul is weighed.",
+  work:"Overcome apathy and indolence; find equilibrium through rest, seclusion, and good music.",
+  archetype:"the Austrian",natives:["Emperor Francis Joseph","Louis Pasteur","Erasmus","Colonel Olcott"]},
+ {key:"scorpio",name:"Scorpio",glyph:"\u264F",element:"Water",modality:"Fixed",ruler:"Mars",
+  essence:"Two natures: the mystic and the combatant.",
+  character:"Two clearly distinct types live under this sign. The higher are idealists and mystics, masters of themselves and felt in wide circles, having overcome the lower nature. The lower are combative, strong-willed, jealous, proud, and easily insulted, difficult in company. A firmly built body and a peculiar, fascinating glance mark them; many are mediums and sensitive people. The early life is, as a rule, far harder than the later.",
+  work:"Strive after purity and more leniency for others; control and refine the passions.",
+  archetype:"the North-German",natives:["Goethe","Rudolf Steiner","Thomas Edison","Maurice Maeterlinck","Joan of Arc"]},
+ {key:"sagittarius",name:"Sagittarius",glyph:"\u2650",element:"Fire",modality:"Mutable",ruler:"Jupiter",
+  essence:"Open and frank; the seeker.",
+  character:"Independent, open, and frank, sometimes irritable, impulsive, and combative when afflicted, and usually fond of travel. The higher type is philosophical, religious, peaceable, and merciful; a true lover of sport and of animals, horses especially. Its naturally good temper swings between gentleness and rudeness.",
+  work:"Force oneself to calmness; temper the impulsive expression and the exaggeration in exertion.",
+  archetype:"the Spaniard",natives:["Theodore Roosevelt","King Edward VII","Sven Hedin","Henry Stanley"]},
+ {key:"capricorn",name:"Capricorn",glyph:"\u2651",element:"Earth",modality:"Cardinal",ruler:"Saturn",
+  essence:"Patient and ambitious; persevering to the end.",
+  character:"Intelligent and philosophical, with great power to persevere, so that it usually reaches its aim despite every difficulty. Not quick, but it gathers a hoard of knowledge by persistence: earnest, cautious, slow in likes and dislikes, but lasting in both friendship and hatred. It longs for high position and attains it slowly through tact and diplomacy, fighting all the while an inborn melancholy.",
+  work:"Conquer the worrying, melancholic nature.",
+  archetype:"the Bulgarian",natives:["Robert Schumann","Bhagavan Das","William Gladstone","Michelangelo"]},
+ {key:"aquarius",name:"Aquarius",glyph:"\u2652",element:"Air",modality:"Fixed",ruler:"Uranus & Saturn",
+  essence:"Idealist and investigator; the water-bearer.",
+  character:"Calm, patient, and honest, with a sharp, penetrating, philosophical spirit that runs in an idealistic direction, often joined to eloquence and a feeling for the plastic arts. Inclined to seclusion and to serious study, especially in the occult line, investigating all that deviates from the everyday. Usually has many friends, but can be too strongly influenced by others. Under this sign fall many occultists, mystics, and enlightened people.",
+  work:"Join intellect to intuition; through patient, loving work, reach a rhythmic harmony with the Universe.",
+  archetype:"the Swede",natives:["Alfred de Musset","Jules Sandeau","Lord Salisbury"]},
+ {key:"pisces",name:"Pisces",glyph:"\u2653",element:"Water",modality:"Mutable",ruler:"Neptune & Jupiter",
+  essence:"Tender and devout; deeply susceptible.",
+  character:"Honest, good, and gentle within, Pisces wishes to serve and to help wherever it finds the chance, but is extremely susceptible and often the sport of outward influences and its own emotions. Seldom fully understood or appreciated, sometimes mistrusted though it may be wholly relied upon, and it asks little for itself. Its path is one of trial and quiet self-sacrifice.",
+  work:"Guard against being overwhelmed by outer influences; let the harmonious inner nature steady the body.",
+  archetype:"the Portuguese",natives:["Queen Wilhelmina","Queen Victoria of Spain","Pius IX"]}
+];
+
+// scatter the 12 glyphs around the ring
+const ring = document.getElementById('ring');
+SIGNS.forEach((s,i)=>{
+  const g=document.createElement('div');
+  g.className='glyph';
+  g.style.setProperty('--a',(i*30)+'deg');
+  g.textContent=s.glyph;
+  ring.appendChild(g);
+});
+
+// build the sign chooser
+const chooser=document.getElementById('chooser');
+SIGNS.forEach((s,i)=>{
+  const b=document.createElement('button');
+  b.type='button'; b.textContent=s.glyph;
+  b.setAttribute('aria-label',s.name);
+  b.addEventListener('click',()=>render(i));
+  chooser.appendChild(b);
+});
+
+const $=id=>document.getElementById(id);
+let current=0;
+
+function render(i){
+  current=i;
+  const s=SIGNS[i];
+  $('card').setAttribute('data-element',s.element);
+  $('seal').textContent=s.glyph;
+  $('sname').textContent=s.name;
+  $('el').textContent=s.element;
+  $('mod').textContent=s.modality;
+  $('rule').textContent=s.ruler;
+  $('essence').textContent='\u201C'+s.essence+'\u201D';
+  $('character').textContent=s.character;
+  $('work').textContent=s.work;
+  $('arch').textContent=s.archetype;
+  $('natives').textContent=s.natives.join(', ');
+  [...chooser.children].forEach((b,bi)=>b.setAttribute('aria-current',bi===i?'true':'false'));
+}
+
+// the casting sequence -> reveal
+const sky=$('sky'), reveal=$('reveal'), castbtn=$('castbtn');
+const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function cast(){
+  sky.classList.add('cast');
+  const delay=reduce?0:1100;
+  setTimeout(()=>reveal.classList.add('show'),delay);
+}
+castbtn.addEventListener('click',cast);
+
+// pick a sign for the demo, then auto-cast shortly after load
+render(Math.floor(Math.random()*SIGNS.length));
+setTimeout(cast, reduce?0:1400);
+</script>
+</body>
+</html>

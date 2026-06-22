@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Planet KT — Executive Summary</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Space+Grotesk:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --void:#04030a; --void-2:#0a0716; --gold:#e8c878; --gold-bright:#f6e6b0;
+    --gold-line:#d4af5f; --ink:rgba(245,236,214,.92); --ink-soft:rgba(245,236,214,.66);
+    --panel:rgba(13,10,28,.6); --panel-line:rgba(212,175,95,.22);
+    --display:"Cinzel",Georgia,serif; --body:"Space Grotesk",system-ui,sans-serif; --mono:"Space Mono",ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 800px at 50% -10%, #120a26 0%, var(--void) 55%, #020108 100%);
+    color:var(--ink);font-family:var(--body);font-size:clamp(15px,1.05vw,17px);line-height:1.7;-webkit-font-smoothing:antialiased}
+  .topbar{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:16px;
+    padding:16px clamp(20px,5vw,64px);background:rgba(4,3,10,.7);backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--panel-line);z-index:5}
+  .brand{font-family:var(--mono);font-size:.74rem;letter-spacing:.32em;text-transform:uppercase;color:var(--gold)}
+  .back{font-family:var(--mono);font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--ink);text-decoration:none;border:1px solid var(--panel-line);border-radius:9px;padding:8px 14px;transition:.25s}
+  .back:hover{border-color:var(--gold-line);color:var(--gold-bright)}
+  main{max-width:760px;margin:0 auto;padding:clamp(28px,6vw,64px) clamp(20px,5vw,40px) 96px}
+  h1{font-family:var(--display);font-weight:700;font-size:clamp(2rem,4.5vw,3rem);line-height:1.08;margin:.2em 0 .6em;
+    background:linear-gradient(180deg,var(--gold-bright),var(--gold-line));-webkit-background-clip:text;background-clip:text;color:transparent}
+  h2{font-family:var(--display);font-weight:600;font-size:clamp(1.25rem,2.4vw,1.6rem);color:var(--gold-bright);
+    margin:2.2em 0 .4em;padding-top:1.2em;border-top:1px solid var(--panel-line)}
+  p{margin:0 0 1.05em;color:var(--ink)}
+  p strong{color:var(--gold-bright);font-weight:600}
+  hr{display:none}
+  .foot{margin-top:3em;padding-top:1.4em;border-top:1px solid var(--panel-line);font-family:var(--mono);
+    font-size:.72rem;letter-spacing:.1em;color:var(--ink-soft)}
+  .foot a{color:var(--gold)}
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <span class="brand">Planet KT · Executive Summary</span>
+    <a class="back" href="index.html">&larr; Back to splash</a>
+  </div>
+  <main>
+    <h1>Planet KT: Executive Summary</h1>
+<p>Planet KT is a single-page web app that teaches two subjects at once, astrology and Zero Trust cybersecurity, by showing that they share the same underlying shape. A person enters their birth details, the app builds their natal chart, and from there it walks them through both the chart and the security model that maps onto it. The premise on the splash sets the tone: "Read the chart. Secure the district."</p>
+<h2>What it teaches</h2>
+<p><strong>How to read a birth chart.</strong> Planet KT introduces the working parts of astrology in plain terms: the Sun sign as your core identity, the rising or ascendant sign as the face you present first, the planets as the moving cast, the twelve houses as areas of life, and the twelve signs as the backdrop they move against. Along the way it surfaces the supporting vocabulary a reader needs, including each sign's element and modality, its ruling planet, and the aspects that form between planets. The solar-system reveal puts the Sun at the center with twelve bodies orbiting at their relative speeds, framed by the twelve houses and the twelve signs, so the structure is something you watch rather than just read.</p>
+<p><strong>Zero Trust security concepts through a familiar metaphor.</strong> The same chart doubles as a model of a Zero Trust network, which is the heart of what the site is trying to get across. Three mappings carry the lesson: planets are devices, the signs are account and identity types, and the houses are security zones. From those three ideas the app draws out the principles that matter in Zero Trust, including identity-first access, least privilege, and network segmentation. The rising sign becomes the front door, the first identity and posture the network sees before anything is verified, which is a clean way to teach why the perimeter identity matters.</p>
+<p><strong>The crosswalk between the two.</strong> The real teaching is the bridge itself. The cybersecurity rising view shows your chart as the same solar system, relabeled, so the lesson lands visually: planets read as named devices, the outer ring reads as account types that range from a standard user up to a vault superuser, and the house sectors read as zones such as cloud, dmz, ops, scada, and the secured data bank. A 3D crosswalk lets the same relationships be turned over and inspected from another angle. The point a learner walks away with is that a birth chart and a Zero Trust architecture are both ways of describing who is acting, what they are allowed to be, and where they are allowed to operate.</p>
+<h2>How it teaches</h2>
+<p>The app uses a guided, layered reveal rather than a wall of text. A visitor moves from entry, to the sky, to the chart, to the rising sign, and out to the 3D crosswalk, so each concept arrives in sequence and builds on the last. Interaction does the explaining: hovering a planet names the device, hovering an account type spells out the full role, and a single toggle flips the same diagram between its astrology labels and its security labels so the parallel is obvious. Keeping astrology and security on one screen is the method, not a decoration. It lets a soft, familiar entry point carry a learner into a rigorous topic.</p>
+<h2>Privacy and security by design</h2>
+<p>The site also teaches by example. Birth data is encrypted on the device with AES-GCM and the experience is offline-first, so nothing leaves the room unless the user deliberately asks the optional AI Oracle a question. It runs as a self-contained file that works in an air-gapped setting, which models the same least-exposure habits the content is describing. The lesson and the implementation agree with each other.</p>
+<h2>Who it is for</h2>
+<p>Planet KT works for two audiences at the same time. A curious newcomer or family member gets an approachable introduction to reading a birth chart. A security-minded learner gets Zero Trust concepts, identities, devices, zones, and least privilege, explained through a metaphor that is easy to hold in mind. The takeaway for either reader is the same: identity, access, and boundaries are the questions that matter, whether you are casting a chart or securing a district.</p>
+    <div class="foot">Read the chart. Secure the district. &nbsp;·&nbsp; <a href="app.html">Cast my chart &rarr;</a></div>
+  </main>
+</body>
+</html>

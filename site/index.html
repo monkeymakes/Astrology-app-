@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Planet KT</title>
+<meta name="description" content="Read the chart. Secure the self. Encrypted birth-chart tools and AI oracle readings.">
+
+<!-- Fonts load progressively. System fallbacks below keep layout stable with no shift. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    /* Palette pulled from the two source images */
+    --void:        #04030a;
+    --void-2:      #0a0716;
+    --panel:       rgba(13,10,28,.72);
+    --panel-line:  rgba(212,175,95,.22);
+    --royal:       #2a1a5e;
+    --violet:      #6b4ba8;
+    --gold:        #e8c878;
+    --gold-bright: #f6e6b0;
+    --gold-deep:   #b88a2e;
+    --gold-line:   #d4af5f;
+    --starlight:   #f5ecd6;
+    --cyber:       #7d9be0;  /* constellation blue, the cool accent */
+    --cyber-bright:#a9c2ff;
+
+    --ink:       rgba(245,236,214,.92);
+    --ink-soft:  rgba(245,236,214,.64);
+    --ink-faint: rgba(245,236,214,.40);
+
+    --display: "Cinzel", "Georgia", serif;
+    --body:    "Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono:    "Space Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+    /* one shared motion language */
+    --ease: cubic-bezier(.22,.61,.36,1);
+    --ease-soft: cubic-bezier(.33,.0,.2,1);
+    --t-fast: .28s;
+    --t-mid:  .55s;
+    --t-slow: .9s;
+
+    --maxw: 1120px;
+    --pad: clamp(20px, 5vw, 64px);
+  }
+
+  *{ box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+  @media (prefers-reduced-motion: reduce){ html{ scroll-behavior:auto; } }
+
+  body{
+    margin:0;
+    background:
+      radial-gradient(1200px 800px at 50% -10%, #120a26 0%, var(--void) 55%, #020108 100%);
+    color:var(--ink);
+    font-family:var(--body);
+    font-size:clamp(15px,1.05vw,17px);
+    line-height:1.62;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+    overflow-x:hidden;
+  }
+
+  /* ambient starfield, drawn once, GPU friendly */
+  .starfield{ position:fixed; inset:0; z-index:0; pointer-events:none; opacity:.5; }
+
+  h1,h2,h3{ font-family:var(--display); font-weight:700; line-height:1.05; letter-spacing:.01em; margin:0; }
+  .eyebrow{
+    font-family:var(--mono); font-size:.72rem; letter-spacing:.34em;
+    text-transform:uppercase; color:var(--gold); opacity:.85;
+  }
+  a{ color:inherit; }
+
+  /* ----------  INTRO OVERLAY  ---------- */
+  #intro{
+    position:fixed; inset:0; z-index:100;
+    display:grid; place-items:center;
+    background:radial-gradient(900px 700px at 50% 45%, #0c0820 0%, var(--void) 60%, #010007 100%);
+    transition:opacity var(--t-slow) var(--ease);
+  }
+  #intro.dismissed{ opacity:0; pointer-events:none; }
+
+  .stage{
+    position:relative;
+    width:min(92vw, 680px);
+    aspect-ratio:1/1;
+    display:grid; place-items:center;
+  }
+  .sigil-wrap{ position:absolute; inset:0; display:grid; place-items:center; }
+  .sigil{ width:100%; height:100%; overflow:visible; }
+
+  /* draw-in: stroked geometry reveals via dashoffset */
+  .draw{ stroke-dasharray:var(--len,1200); stroke-dashoffset:var(--len,1200); }
+  .sigil.go .draw{ animation:draw var(--dur,1.2s) var(--ease-soft) forwards; animation-delay:var(--d,0s); }
+  @keyframes draw{ to{ stroke-dashoffset:0; } }
+
+  .fade-in{ opacity:0; transform:scale(.6); transform-origin:center; transform-box:fill-box; }
+  .sigil.go .fade-in{ animation:bloom .9s var(--ease) forwards; animation-delay:var(--d,0s); }
+  @keyframes bloom{ to{ opacity:1; transform:scale(1); } }
+
+  /* slow ambient spin once revealed */
+  .spin{ transform-origin:500px 500px; }
+  .sigil.alive .spin{ animation:spin 120s linear infinite; }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+
+  .core-glow{ filter:blur(.4px); }
+  .sigil.alive .core-glow{ animation:pulse 4.5s ease-in-out infinite; transform-origin:500px 500px; transform-box:view-box; }
+  @keyframes pulse{ 0%,100%{ opacity:.85; } 50%{ opacity:1; } }
+
+  /* sign-in panel sits in the heart of the sigil */
+  .auth{
+    position:relative; z-index:2;
+    width:min(86vw, 360px);
+    padding:30px 28px 26px;
+    border-radius:18px;
+    background:var(--panel);
+    backdrop-filter:blur(14px) saturate(120%);
+    -webkit-backdrop-filter:blur(14px) saturate(120%);
+    border:1px solid var(--panel-line);
+    box-shadow:0 30px 80px -30px #000, inset 0 1px 0 rgba(246,230,176,.10);
+    opacity:0; transform:translateY(14px) scale(.98);
+    transition:opacity var(--t-mid) var(--ease), transform var(--t-mid) var(--ease);
+  }
+  #intro.auth-in .auth{ opacity:1; transform:none; }
+  .auth__mark{ display:flex; align-items:center; gap:10px; margin-bottom:18px; }
+  .auth__mark svg{ width:26px; height:26px; }
+  .auth__mark span{ font-family:var(--display); font-weight:700; letter-spacing:.16em; font-size:.92rem; }
+  .auth h2{ font-size:1.34rem; margin-bottom:3px; }
+  .auth p.sub{ margin:0 0 18px; font-size:.84rem; color:var(--ink-soft); }
+
+  .field{ position:relative; margin-bottom:14px; }
+  .field input{
+    width:100%; padding:14px 14px 13px; border-radius:11px;
+    background:rgba(5,3,12,.55); color:var(--ink);
+    border:1px solid rgba(212,175,95,.20);
+    font-family:var(--body); font-size:.95rem;
+    transition:border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+  }
+  .field input::placeholder{ color:transparent; }
+  .field label{
+    position:absolute; left:14px; top:14px; pointer-events:none;
+    color:var(--ink-faint); font-size:.95rem;
+    transition:transform var(--t-fast) var(--ease), color var(--t-fast) var(--ease), font-size var(--t-fast) var(--ease);
+    background:linear-gradient(180deg, transparent 42%, rgba(13,10,28,.95) 42%);
+    padding:0 5px;
+  }
+  .field input:focus + label,
+  .field input:not(:placeholder-shown) + label{
+    transform:translateY(-23px); font-size:.7rem; letter-spacing:.06em; color:var(--gold);
+  }
+  .field input:focus{
+    outline:none; border-color:var(--gold);
+    box-shadow:0 0 0 3px rgba(232,200,120,.16);
+    background:rgba(5,3,12,.72);
+  }
+  .field.invalid input{ border-color:#d98a7a; box-shadow:0 0 0 3px rgba(217,138,122,.16); }
+
+  .auth__msg{ min-height:18px; font-size:.78rem; color:#e6a597; margin:-4px 0 12px; font-family:var(--mono); }
+  .auth__msg.ok{ color:var(--cyber-bright); }
+
+  .btn{
+    font-family:var(--body); cursor:pointer; border:none;
+    border-radius:11px; font-weight:600; letter-spacing:.02em;
+    transition:transform var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), filter var(--t-fast) var(--ease);
+  }
+  .btn--gold{
+    width:100%; padding:14px; font-size:.96rem; color:#1a1206;
+    background:linear-gradient(135deg, var(--gold-bright), var(--gold) 55%, var(--gold-deep));
+    box-shadow:0 12px 28px -12px rgba(232,200,120,.7);
+    position:relative; overflow:hidden;
+  }
+  .btn--gold:hover{ transform:translateY(-1px); box-shadow:0 16px 34px -12px rgba(232,200,120,.85); }
+  .btn--gold:active{ transform:translateY(0); }
+  .btn--gold:focus-visible{ outline:2px solid var(--cyber-bright); outline-offset:3px; }
+  .btn--gold[aria-busy="true"]{ filter:saturate(.6) brightness(.9); cursor:progress; }
+  .btn--gold .lbl{ position:relative; z-index:2; }
+  .btn--gold .spinner{
+    position:absolute; inset:0; display:grid; place-items:center; opacity:0; z-index:3;
+  }
+  .btn--gold[aria-busy="true"] .lbl{ opacity:0; }
+  .btn--gold[aria-busy="true"] .spinner{ opacity:1; }
+  .spinner svg{ width:20px; height:20px; animation:rot .8s linear infinite; }
+  @keyframes rot{ to{ transform:rotate(360deg); } }
+
+  .auth__foot{ margin-top:16px; display:flex; justify-content:space-between; align-items:center; font-size:.76rem; color:var(--ink-faint); }
+  .auth__foot .secure{ display:inline-flex; gap:6px; align-items:center; font-family:var(--mono); letter-spacing:.04em; }
+  .auth__foot .secure svg{ width:13px; height:13px; }
+  .auth a.tiny{ color:var(--gold); text-decoration:none; border-bottom:1px solid rgba(212,175,95,.35); padding-bottom:1px; }
+
+  .shake{ animation:shake .42s var(--ease); }
+  @keyframes shake{ 0%,100%{transform:none} 20%{transform:translateX(-7px)} 40%{transform:translateX(6px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(3px)} }
+
+  .skip{
+    position:absolute; bottom:max(18px, env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%);
+    background:none; border:none; color:var(--ink-faint); cursor:pointer;
+    font-family:var(--mono); font-size:.72rem; letter-spacing:.22em; text-transform:uppercase;
+    padding:8px 14px; border-radius:8px;
+    transition:color var(--t-fast) var(--ease), opacity var(--t-fast) var(--ease);
+  }
+  .skip:hover{ color:var(--gold); }
+  .skip:focus-visible{ outline:1px solid var(--gold); color:var(--gold); }
+
+  /* ----------  MAIN SITE  ---------- */
+  #app{ position:relative; z-index:1; opacity:0; transition:opacity var(--t-slow) var(--ease) .15s; }
+  #app.revealed{ opacity:1; }
+
+  .nav{
+    position:sticky; top:0; z-index:40;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px var(--pad);
+    backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+    background:linear-gradient(180deg, rgba(4,3,10,.78), rgba(4,3,10,0));
+  }
+  .brand{ display:flex; align-items:center; gap:11px; font-family:var(--display); font-weight:700; letter-spacing:.18em; font-size:1rem; }
+  .brand svg{ width:30px; height:30px; }
+  .nav__links{ display:flex; gap:28px; font-size:.85rem; }
+  .nav__links a{ text-decoration:none; color:var(--ink-soft); position:relative; padding:4px 0; transition:color var(--t-fast) var(--ease); }
+  .nav__links a::after{ content:""; position:absolute; left:0; bottom:-2px; height:1px; width:0; background:var(--gold); transition:width var(--t-fast) var(--ease); }
+  .nav__links a:hover{ color:var(--ink); }
+  .nav__links a:hover::after{ width:100%; }
+  @media (max-width:720px){ .nav__links{ display:none; } }
+
+  .wrap{ max-width:var(--maxw); margin:0 auto; padding:0 var(--pad); }
+
+  /* hero */
+  .hero{ position:relative; min-height:92vh; display:grid; place-items:center; text-align:center; overflow:hidden; }
+  .hero__sigil{
+    position:absolute; top:50%; left:50%; width:min(140vw,1100px); aspect-ratio:1/1;
+    transform:translate(-50%,-50%); z-index:0; opacity:.62; pointer-events:none;
+    will-change:transform;
+  }
+  .hero__inner{ position:relative; z-index:2; max-width:760px; padding:120px var(--pad) 80px; }
+  .hero h1{ font-size:clamp(2.7rem,8vw,5.6rem); font-weight:800; letter-spacing:.02em; }
+  .hero h1 .pkt{ display:block; font-size:.34em; letter-spacing:.5em; color:var(--gold); margin-bottom:.6em; font-weight:600; }
+  .hero h1 em{ font-style:normal; color:var(--gold-bright); }
+  .hero p.lede{ margin:26px auto 0; max-width:540px; font-size:clamp(1rem,2vw,1.18rem); color:var(--ink-soft); }
+  .hero__cta{ margin-top:38px; display:flex; gap:14px; justify-content:center; flex-wrap:wrap; }
+  .ghost{
+    padding:13px 26px; border-radius:11px; font-size:.92rem; font-weight:600; text-decoration:none;
+    color:var(--ink); border:1px solid rgba(212,175,95,.4); background:rgba(13,10,28,.4);
+    transition:border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
+  }
+  .ghost:hover{ border-color:var(--gold); background:rgba(42,26,94,.4); transform:translateY(-1px); }
+  .solid{ padding:13px 26px; border-radius:11px; font-size:.92rem; font-weight:600; text-decoration:none; color:#1a1206;
+    background:linear-gradient(135deg,var(--gold-bright),var(--gold) 55%,var(--gold-deep)); box-shadow:0 12px 28px -14px rgba(232,200,120,.7);
+    transition:transform var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease); }
+  .solid:hover{ transform:translateY(-1px); box-shadow:0 16px 34px -14px rgba(232,200,120,.85); }
+
+  /* zodiac orbit strip, echoes image 2 */
+  .orbit{ position:relative; padding:64px 0; }
+  .orbit__track{ display:flex; gap:0; justify-content:center; flex-wrap:wrap; max-width:var(--maxw); margin:0 auto; }
+  .glyph{ width:74px; aspect-ratio:1/1; display:grid; place-items:center; color:var(--ink-faint);
+    transition:color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease); }
+  .glyph svg{ width:30px; height:30px; }
+  .glyph:hover{ color:var(--gold); transform:translateY(-4px); }
+
+  /* sections */
+  .section{ padding:clamp(64px,10vw,128px) 0; position:relative; }
+  .section__head{ max-width:640px; margin-bottom:48px; }
+  .section__head h2{ font-size:clamp(1.9rem,4.4vw,3rem); margin-top:14px; }
+  .section__head p{ margin-top:16px; color:var(--ink-soft); font-size:1.06rem; }
+  .marker{ display:inline-flex; align-items:center; gap:12px; }
+  .marker svg{ width:30px; height:30px; color:var(--gold); }
+
+  .cards{ display:grid; grid-template-columns:repeat(auto-fit,minmax(248px,1fr)); gap:18px; }
+  .card{
+    position:relative; padding:26px 24px 28px; border-radius:16px;
+    background:linear-gradient(180deg, rgba(20,14,42,.55), rgba(8,5,18,.55));
+    border:1px solid rgba(212,175,95,.16);
+    overflow:hidden;
+    transition:transform var(--t-mid) var(--ease), border-color var(--t-mid) var(--ease), box-shadow var(--t-mid) var(--ease);
+  }
+  .card::before{
+    content:""; position:absolute; inset:0; border-radius:16px; padding:1px;
+    background:linear-gradient(140deg, rgba(232,200,120,.5), transparent 40%, transparent 70%, rgba(125,155,224,.4));
+    -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor; mask-composite:exclude;
+    opacity:0; transition:opacity var(--t-mid) var(--ease);
+  }
+  .card:hover{ transform:translateY(-5px); box-shadow:0 26px 50px -28px #000; }
+  .card:hover::before{ opacity:1; }
+  .card .ico{ width:38px; height:38px; color:var(--gold); margin-bottom:16px; }
+  .card h3{ font-size:1.18rem; font-family:var(--display); letter-spacing:.02em; }
+  .card p{ margin:10px 0 0; font-size:.93rem; color:var(--ink-soft); }
+  .card .tag{ font-family:var(--mono); font-size:.68rem; letter-spacing:.16em; text-transform:uppercase; color:var(--cyber); }
+
+  /* split feature: the vault */
+  .split{ display:grid; grid-template-columns:1.1fr .9fr; gap:48px; align-items:center; }
+  @media (max-width:820px){ .split{ grid-template-columns:1fr; gap:32px; } }
+  .split__art{ aspect-ratio:1/1; display:grid; place-items:center; position:relative; }
+  .split__art svg{ width:100%; max-width:380px; }
+  .keylist{ list-style:none; padding:0; margin:22px 0 0; }
+  .keylist li{ display:flex; gap:13px; padding:11px 0; border-top:1px solid rgba(212,175,95,.12); font-size:.95rem; color:var(--ink-soft); }
+  .keylist li:first-child{ border-top:none; }
+  .keylist svg{ width:19px; height:19px; color:var(--cyber-bright); flex:none; margin-top:3px; }
+  .keylist b{ color:var(--ink); font-weight:600; }
+
+  footer{ padding:64px var(--pad) 80px; border-top:1px solid rgba(212,175,95,.12); text-align:center; }
+  footer .brand{ justify-content:center; margin-bottom:14px; }
+  footer p{ color:var(--ink-faint); font-size:.82rem; font-family:var(--mono); letter-spacing:.04em; }
+
+  /* scroll reveal: transform + opacity only, no layout shift */
+  .reveal{ opacity:0; transform:translateY(26px); transition:opacity .8s var(--ease), transform .8s var(--ease); will-change:transform,opacity; }
+  .reveal.in{ opacity:1; transform:none; }
+  .reveal.d1{ transition-delay:.08s; } .reveal.d2{ transition-delay:.16s; } .reveal.d3{ transition-delay:.24s; }
+
+  /* on narrow screens the panel would bury the sigil, so let the
+     sigil sit as a drawn crown that the panel emerges from */
+  @media (max-width:560px){
+    .stage{ display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
+      width:auto; aspect-ratio:auto; padding-top:7vh; gap:0; }
+    .sigil-wrap{ position:relative; inset:auto; width:min(82vw,400px); aspect-ratio:1/1; }
+    .auth{ position:relative; margin-top:-14vh; }
+    .skip{ position:fixed; }
+  }
+
+  /* reduced motion: calm fallback everywhere */
+  @media (prefers-reduced-motion: reduce){
+    .sigil.go .draw{ animation:none; stroke-dashoffset:0; }
+    .sigil.go .fade-in{ animation:none; opacity:1; transform:none; }
+    .sigil.alive .spin,
+    .sigil.alive .core-glow{ animation:none; }
+    .hero__sigil{ will-change:auto; }
+    .reveal{ transition:opacity .4s ease; transform:none; }
+    .reveal:not(.in){ transform:none; }
+    .spinner svg{ animation:none; }
+    .btn--gold:hover, .ghost:hover, .solid:hover, .card:hover, .glyph:hover{ transform:none; }
+    #intro, #app{ transition:opacity .25s ease; }
+  }
+
+  :focus-visible{ outline:2px solid var(--cyber-bright); outline-offset:2px; border-radius:4px; }
+</style>
+</head>
+<body>
+
+<svg class="starfield" id="starfield" aria-hidden="true"></svg>
+
+<!-- ===================== INTRO + SIGN-IN ===================== -->
+<div id="intro" role="dialog" aria-modal="true" aria-label="Welcome to Planet KT, sign in">
+  <div class="stage">
+    <div class="sigil-wrap" aria-hidden="true">
+      <svg class="sigil" id="sigil" viewBox="0 0 1000 1000"></svg>
+    </div>
+
+    <form class="auth" id="authForm" novalidate>
+      <div class="auth__mark">
+        <svg viewBox="0 0 100 100" aria-hidden="true" id="markGlyph"></svg>
+        <span>PLANET&nbsp;KT</span>
+      </div>
+      <h2>Enter the chart</h2>
+      <p class="sub">Your birth data is sealed before it ever leaves this device.</p>
+
+      <div class="field">
+        <input id="email" name="email" type="email" autocomplete="email" placeholder=" " required aria-describedby="authMsg">
+        <label for="email">Email</label>
+      </div>
+      <div class="field">
+        <input id="pass" name="pass" type="password" autocomplete="current-password" placeholder=" " required aria-describedby="authMsg">
+        <label for="pass">Passphrase</label>
+      </div>
+
+      <div class="auth__msg" id="authMsg" role="status" aria-live="polite"></div>
+
+      <button class="btn btn--gold" id="submitBtn" type="submit">
+        <span class="lbl">Open my chart</span>
+        <span class="spinner" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#1a1206" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="40 18"/></svg>
+        </span>
+      </button>
+
+      <div class="auth__foot">
+        <span class="secure">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M6 11V8a6 6 0 0 1 12 0v3" stroke="currentColor" stroke-width="1.7"/><rect x="4.5" y="11" width="15" height="9" rx="2" stroke="currentColor" stroke-width="1.7"/></svg>
+          AES&#8209;GCM
+        </span>
+        <a class="tiny" href="#" id="newChart">New chart</a>
+      </div>
+    </form>
+  </div>
+
+  <button class="skip" id="skipBtn" type="button">Skip intro</button>
+</div>
+
+<!-- ===================== MAIN SITE ===================== -->
+<main id="app">
+  <nav class="nav">
+    <div class="brand"><svg viewBox="0 0 100 100" aria-hidden="true" id="navGlyph"></svg> PLANET&nbsp;KT</div>
+    <div class="nav__links">
+      <a href="#oracle">Oracle</a>
+      <a href="#vault">Vault</a>
+      <a href="#chart">Chart</a>
+      <a href="planet-kt-executive-summary.html">Executive Summary</a>
+      <a href="#" id="topSignIn">Sign in</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <svg class="hero__sigil" id="heroSigil" viewBox="0 0 1000 1000" aria-hidden="true"></svg>
+    <div class="hero__inner">
+      <h1>
+        <span class="pkt">Planet KT</span>
+        Read the chart.<br><em>Secure the self.</em>
+      </h1>
+      <p class="lede">An astrology workbench for people who take their data as seriously as their stars. Encrypted birth charts, multiple oracle backends, and tools that run even when the network does not.</p>
+      <div class="hero__cta">
+        <a class="solid" href="app.html">Cast my chart</a>
+        <a class="ghost" href="#vault">See how it stays private</a>
+        <a class="ghost" href="planet-kt-executive-summary.html">Executive summary</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- zodiac orbit, echoes the second image -->
+  <section class="orbit" aria-label="The twelve signs">
+    <div class="orbit__track reveal" id="orbitTrack"></div>
+  </section>
+
+  <!-- ORACLE -->
+  <section class="section" id="oracle">
+    <div class="wrap">
+      <div class="section__head reveal">
+        <span class="marker"><svg viewBox="0 0 100 100" id="m1" aria-hidden="true"></svg><span class="eyebrow">The Oracle</span></span>
+        <h2>One question, many voices.</h2>
+        <p>Route the same birth chart through the reader you trust. Swap backends without losing the thread of the conversation.</p>
+      </div>
+      <div class="cards">
+        <article class="card reveal d1">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l2.2 5.6L20 9.5l-4.4 3.8L17 19l-5-3-5 3 1.4-5.7L4 9.5l5.8-.9z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+          <span class="tag">Cloud</span>
+          <h3>Anthropic &amp; Gemini</h3>
+          <p>Long, literary readings when you want depth and a steady hand interpreting the aspects.</p>
+        </article>
+        <article class="card reveal d2">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" stroke="currentColor" stroke-width="1.5"/><path d="M8 9h8M8 13h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <span class="tag">Local</span>
+          <h3>Ollama via AnythingLLM</h3>
+          <p>A reader that lives on your own machine. No request ever leaves the room, which suits an air&#8209;gapped demo.</p>
+        </article>
+        <article class="card reveal d3">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2v20M2 12h20" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="1.5"/></svg>
+          <span class="tag">Compare</span>
+          <h3>Side by side</h3>
+          <p>Cast once, read the same placement through every voice, and keep the version that rings true.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- VAULT -->
+  <section class="section" id="vault">
+    <div class="wrap split">
+      <div class="reveal">
+        <span class="marker"><svg viewBox="0 0 100 100" id="m2" aria-hidden="true"></svg><span class="eyebrow">The Vault</span></span>
+        <h2 style="font-size:clamp(1.9rem,4.4vw,3rem);margin-top:14px;">Your birth data, sealed at the source.</h2>
+        <p style="color:var(--ink-soft);margin-top:16px;font-size:1.06rem;">A birth chart is the most personal coordinate set you own. Planet KT encrypts it the moment you enter it, so the readable copy never sits on a server in the clear.</p>
+        <ul class="keylist">
+          <li><svg viewBox="0 0 24 24" fill="none"><path d="M5 12l4 4 10-10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>AES&#8209;GCM encryption</b> wraps your time, date, and place before storage.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none"><path d="M5 12l4 4 10-10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Runs offline.</b> A self&#8209;contained build means the air&#8209;gapped copy needs nothing from the open web.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none"><path d="M5 12l4 4 10-10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Solar Fire import.</b> Bring charts in from your existing files and convert them to clean JSON.</span></li>
+        </ul>
+      </div>
+      <div class="split__art reveal d1">
+        <svg id="vaultArt" viewBox="0 0 400 400" aria-hidden="true"></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHART -->
+  <section class="section" id="chart">
+    <div class="wrap">
+      <div class="section__head reveal">
+        <span class="marker"><svg viewBox="0 0 100 100" id="m3" aria-hidden="true"></svg><span class="eyebrow">The Chart</span></span>
+        <h2>Built for the way you actually work.</h2>
+        <p>One file. One launcher. A hosted copy for family and a local copy for the room with no signal.</p>
+      </div>
+      <div class="cards">
+        <article class="card reveal d1">
+          <svg class="ico" viewBox="0 0 24 24" fill="none"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z" stroke="currentColor" stroke-width="1.4"/><path d="M12 2v20M2 12h20" stroke="currentColor" stroke-width="1.4"/><path d="M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1" stroke="currentColor" stroke-width="1" opacity=".5"/></svg>
+          <h3>Full birth chart</h3>
+          <p>Placements, houses, and aspects laid out the way a chart reader expects to see them.</p>
+        </article>
+        <article class="card reveal d2">
+          <svg class="ico" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M4 12h16M4 17h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <h3>Solar Fire to JSON</h3>
+          <p>Read the binary chart format and hand back structured data you can actually script against.</p>
+        </article>
+        <article class="card reveal d3">
+          <svg class="ico" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M8 21h8M12 18v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <h3>Local launcher</h3>
+          <p>A bundle that opens the whole thing with one tap, hosted on Netlify or running from your own drive.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="brand"><svg viewBox="0 0 100 100" aria-hidden="true" id="footGlyph"></svg> PLANET&nbsp;KT</div>
+    <p>Read the chart. Secure the self.</p>
+  </footer>
+</main>
+
+<script>/* Mark animation data. Inert unless a Lottie player (window.lottie) is loaded, so the offline build needs nothing extra. */
+window.PKT_LOTTIE={"v":"5.9.0","fr":30,"ip":0,"op":60,"w":100,"h":100,"nm":"PlanetKT_Mark","ddd":0,"assets":[],"layers":[{"ddd":0,"ind":1,"ty":4,"nm":"ring","sr":1,"ks":{"o":{"a":0,"k":100},"r":{"a":0,"k":0},"p":{"a":0,"k":[50,50,0]},"a":{"a":0,"k":[0,0,0]},"s":{"a":0,"k":[100,100,100]}},"ao":0,"shapes":[{"ty":"gr","nm":"ring","it":[{"ty":"el","d":1,"s":{"a":0,"k":[84,84]},"p":{"a":0,"k":[0,0]},"nm":"ellipse"},{"ty":"tm","s":{"a":0,"k":0},"e":{"a":1,"k":[{"i":{"x":[0.6],"y":[1]},"o":{"x":[0.4],"y":[0]},"t":0,"s":[0]},{"t":40,"s":[100]}]},"o":{"a":0,"k":0},"m":1,"nm":"trim"},{"ty":"st","c":{"a":0,"k":[0.91,0.784,0.471,1]},"o":{"a":0,"k":100},"w":{"a":0,"k":4},"lc":2,"lj":2,"ml":4,"nm":"stroke"},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100}}]}],"ip":0,"op":60,"st":0,"bm":0},{"ddd":0,"ind":2,"ty":4,"nm":"star","sr":1,"ks":{"o":{"a":1,"k":[{"i":{"x":[0.6],"y":[1]},"o":{"x":[0.4],"y":[0]},"t":18,"s":[0]},{"t":42,"s":[100]}]},"r":{"a":0,"k":0},"p":{"a":0,"k":[50,50,0]},"a":{"a":0,"k":[0,0,0]},"s":{"a":1,"k":[{"i":{"x":[0.6],"y":[1]},"o":{"x":[0.4],"y":[0]},"t":18,"s":[20,20,100]},{"t":48,"s":[100,100,100]}]}},"ao":0,"shapes":[{"ty":"gr","nm":"star","it":[{"ty":"sh","d":1,"ks":{"a":0,"k":{"i":[[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0]],"o":[[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0]],"v":[[0,-34],[5.36,-12.93],[24.04,-24.04],[12.93,-5.36],[34,0],[12.93,5.36],[24.04,24.04],[5.36,12.93],[0,34],[-5.36,12.93],[-24.04,24.04],[-12.93,5.36],[-34,0],[-12.93,-5.36],[-24.04,-24.04],[-5.36,-12.93]],"c":true}},"nm":"path"},{"ty":"fl","c":{"a":0,"k":[0.964,0.902,0.69,1]},"o":{"a":0,"k":100},"r":1,"nm":"fill"},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100}}]}],"ip":0,"op":60,"st":0,"bm":0}]};</script>
+<script>
+/* =========================================================
+   Planet KT motion system. One sigil, one easing language,
+   no external dependencies. Lottie and GSAP enhance if present.
+   ========================================================= */
+(function(){
+  "use strict";
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---- safe storage (private mode / air-gap safe) ---- */
+  const store = {
+    get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+    set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  };
+
+  /* ---------- tiny SVG helper ---------- */
+  const SVGNS = "http://www.w3.org/2000/svg";
+  function el(name, attrs){
+    const n = document.createElementNS(SVGNS, name);
+    for(const k in attrs) n.setAttribute(k, attrs[k]);
+    return n;
+  }
+  const pt = (cx,cy,r,a)=>[cx + r*Math.cos(a), cy + r*Math.sin(a)];
+
+  /* ---------- shared gradient defs ---------- */
+  function defs(){
+    const d = el("defs",{});
+    d.innerHTML = `
+      <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#f6e6b0"/>
+        <stop offset=".5" stop-color="#e8c878"/>
+        <stop offset="1" stop-color="#b88a2e"/>
+      </linearGradient>
+      <radialGradient id="coreGrad" cx=".5" cy=".5" r=".5">
+        <stop offset="0" stop-color="#fff7e0"/>
+        <stop offset=".4" stop-color="#f6e6b0"/>
+        <stop offset="1" stop-color="#e8c878" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="violetGrad" cx=".5" cy=".5" r=".5">
+        <stop offset="0" stop-color="#6b4ba8" stop-opacity=".55"/>
+        <stop offset="1" stop-color="#2a1a5e" stop-opacity="0"/>
+      </radialGradient>`;
+    return d;
+  }
+
+  /* ---------- the signature sigil ----------
+     mode "intro" gets staggered draw timing; ambient versions skip it. */
+  function buildSigil(svg, opts){
+    opts = opts || {};
+    const cx=500, cy=500;
+    svg.innerHTML = "";
+    svg.appendChild(defs());
+    const spin = el("g",{class:"spin"});
+    let delay = opts.startDelay || 0;
+    const step = opts.intro ? .12 : 0;
+
+    function draw(node, len){
+      if(opts.intro){
+        node.classList.add("draw");
+        node.style.setProperty("--len", len);
+        node.style.setProperty("--d", delay.toFixed(2)+"s");
+        node.style.setProperty("--dur", (opts.dur||1.1)+"s");
+        delay += step;
+      }
+      return node;
+    }
+    function bloom(node){
+      if(opts.intro){
+        node.classList.add("fade-in");
+        node.style.setProperty("--d", delay.toFixed(2)+"s");
+        delay += step*.6;
+      }
+      return node;
+    }
+
+    const stroke = "url(#goldGrad)";
+
+    /* HERO mode: let the crisp gold geometry lead and quiet the purple fills,
+       so the backdrop reads as a sharp star chart rather than soft petals. */
+    const hero = !!opts.hero;
+    const O = {
+      violet:   hero ? .30 : .7,
+      ring:     hero ? .82 : .65,
+      dots:     hero ? .9  : .7,
+      petalFill:hero ? .14 : .92,
+      petalStroke: hero ? .85 : .9
+    };
+
+    /* violet field behind */
+    spin.appendChild(el("circle",{cx,cy,r:300,fill:"url(#violetGrad)",opacity:O.violet}));
+
+    /* outer concentric rings */
+    [470,430,392].forEach((r,i)=>{
+      const c = el("circle",{cx,cy,r,fill:"none",stroke,"stroke-width":i===1?1.4:1,opacity:O.ring});
+      spin.appendChild(draw(c, 2*Math.PI*r));
+    });
+
+    /* dotted ring */
+    const dotR=451, dots=96, dg=el("g",{opacity:O.dots});
+    for(let i=0;i<dots;i++){
+      const [x,y]=pt(cx,cy,dotR, i/dots*Math.PI*2);
+      dg.appendChild(el("circle",{cx:x.toFixed(1),cy:y.toFixed(1),r:hero?1.7:1.5,fill:"#e8c878"}));
+    }
+    spin.appendChild(bloom(dg));
+
+    /* purple lotus petals: full-bodied normally, ghosted in the hero so the
+       gold linework is the hero, not the fill */
+    const petals=12, pg=el("g",{});
+    for(let i=0;i<petals;i++){
+      const a=i/petals*Math.PI*2;
+      const [bx,by]=pt(cx,cy,150,a);
+      const [tx,ty]=pt(cx,cy,360,a);
+      const [l1x,l1y]=pt(cx,cy,250,a-0.13);
+      const [l2x,l2y]=pt(cx,cy,250,a+0.13);
+      const p = el("path",{
+        d:`M${bx.toFixed(1)} ${by.toFixed(1)} Q${l1x.toFixed(1)} ${l1y.toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)} Q${l2x.toFixed(1)} ${l2y.toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)} Z`,
+        fill:"#2a1a5e","fill-opacity":O.petalFill,stroke,"stroke-width":O.petalStroke,opacity:1
+      });
+      pg.appendChild(p);
+    }
+    spin.appendChild(bloom(pg));
+
+    /* central hexagram + rotated square lattice */
+    const latR=250, lat=el("g",{fill:"none",stroke,"stroke-width":1});
+    function star(points,offset,r){
+      const pts=[];
+      for(let i=0;i<points;i++){ const a=offset + i/points*Math.PI*2; pts.push(pt(cx,cy,r,a)); }
+      let d="M";
+      const skip = points%2===0 ? points/2-1 : (points-1)/2;
+      let idx=0;
+      for(let i=0;i<points;i++){ const p=pts[idx]; d+= (i?` L`:"")+p[0].toFixed(1)+" "+p[1].toFixed(1); idx=(idx+skip)%points; }
+      d+="Z";
+      return el("path",{d,fill:"none",stroke,"stroke-width":1});
+    }
+    [[6,-Math.PI/2,latR],[6,-Math.PI/2+Math.PI/6,latR]].forEach(s=>{
+      lat.appendChild(draw(star(s[0],s[1],s[2]),1700));
+    });
+    /* two rotated squares */
+    [0,Math.PI/4].forEach(off=>{
+      const q=[]; for(let i=0;i<4;i++) q.push(pt(cx,cy,latR,off+i/4*Math.PI*2+Math.PI/4));
+      lat.appendChild(draw(el("path",{d:`M${q[0][0].toFixed(1)} ${q[0][1].toFixed(1)} L${q[1][0].toFixed(1)} ${q[1][1].toFixed(1)} L${q[2][0].toFixed(1)} ${q[2][1].toFixed(1)} L${q[3][0].toFixed(1)} ${q[3][1].toFixed(1)} Z`,fill:"none",stroke,"stroke-width":.9,opacity:.8}),1400));
+    });
+    /* radial spokes to 12 nodes */
+    for(let i=0;i<12;i++){
+      const [x,y]=pt(cx,cy,latR,i/12*Math.PI*2);
+      lat.appendChild(draw(el("line",{x1:cx,y1:cy,x2:x.toFixed(1),y2:y.toFixed(1),stroke,"stroke-width":.5,opacity:.5}),latR));
+      const dot=el("circle",{cx:x.toFixed(1),cy:y.toFixed(1),r:4,fill:"url(#goldGrad)"});
+      lat.appendChild(bloom(dot));
+    }
+    spin.appendChild(lat);
+
+    /* cardinal node mandalas */
+    [[cx,30],[cx,970],[30,cy],[970,cy]].forEach(([x,y])=>{
+      const g=el("g",{});
+      g.appendChild(el("circle",{cx:x,cy:y,r:26,fill:"none",stroke,"stroke-width":1}));
+      for(let i=0;i<8;i++){ const [px,py]=pt(x,y,18,i/8*Math.PI*2); g.appendChild(el("line",{x1:x,y1:y,x2:px.toFixed(1),y2:py.toFixed(1),stroke,"stroke-width":.6})); }
+      g.appendChild(el("circle",{cx:x,cy:y,r:4,fill:"url(#goldGrad)"}));
+      spin.appendChild(bloom(g));
+    });
+
+    svg.appendChild(spin);
+
+    /* central starburst, stays fixed and pulses */
+    const core=el("g",{class:"core-glow"});
+    core.appendChild(el("circle",{cx,cy,r:70,fill:"url(#coreGrad)"}));
+    const burst=el("g",{});
+    for(let i=0;i<8;i++){
+      const a=i/8*Math.PI*2 - Math.PI/2;
+      const [ox,oy]=pt(cx,cy, i%2? 38:96, a);
+      const [l,r]=[pt(cx,cy,16,a-0.32),pt(cx,cy,16,a+0.32)];
+      burst.appendChild(el("path",{d:`M${l[0].toFixed(1)} ${l[1].toFixed(1)} L${ox.toFixed(1)} ${oy.toFixed(1)} L${r[0].toFixed(1)} ${r[1].toFixed(1)} Z`,fill:"url(#goldGrad)"}));
+    }
+    core.appendChild(bloom(burst));
+    svg.appendChild(core);
+
+    return delay; // total time used
+  }
+
+  /* ---------- compact brand glyph (8-point star in a ring) ---------- */
+  function buildGlyph(svg){
+    svg.innerHTML="";
+    svg.appendChild(defs());
+    const cx=50,cy=50;
+    svg.appendChild(el("circle",{cx,cy,r:42,fill:"none",stroke:"url(#goldGrad)","stroke-width":2}));
+    const g=el("g",{});
+    for(let i=0;i<8;i++){
+      const a=i/8*Math.PI*2-Math.PI/2;
+      const [ox,oy]=pt(cx,cy,i%2?14:34,a);
+      const [l,r]=[pt(cx,cy,7,a-0.34),pt(cx,cy,7,a+0.34)];
+      g.appendChild(el("path",{d:`M${l[0].toFixed(1)} ${l[1].toFixed(1)} L${ox.toFixed(1)} ${oy.toFixed(1)} L${r[0].toFixed(1)} ${r[1].toFixed(1)} Z`,fill:"url(#goldGrad)"}));
+    }
+    svg.appendChild(g);
+  }
+
+  /* ---------- zodiac constellation glyphs (echo image 2) ---------- */
+  const SIGNS = {
+    Aries:[[20,30],[40,20],[55,38],[78,30]],
+    Taurus:[[20,55],[40,45],[55,30],[70,45],[80,60]],
+    Gemini:[[30,15],[35,80],[65,15],[70,80]],
+    Cancer:[[25,35],[50,30],[55,55],[75,60]],
+    Leo:[[20,60],[30,40],[50,35],[62,52],[78,42]],
+    Virgo:[[25,25],[35,50],[50,40],[60,65],[75,55]],
+    Libra:[[20,55],[40,40],[60,40],[80,55],[50,28]],
+    Scorpius:[[18,30],[35,40],[52,46],[68,60],[80,78]],
+    Sagittarius:[[22,65],[42,45],[58,55],[72,35],[60,28]],
+    Capricornus:[[20,40],[40,30],[58,48],[76,68]],
+    Aquarius:[[18,40],[34,52],[50,40],[66,52],[82,40]],
+    Pisces:[[22,28],[38,46],[55,40],[72,58],[80,30]]
+  };
+  function buildConstellation(svg, name){
+    svg.innerHTML="";
+    const stroke="#d4af5f";
+    const pts = SIGNS[name] || SIGNS.Aries;
+    let d="M";
+    pts.forEach((p,i)=> d += (i?" L":"")+p[0]+" "+p[1]);
+    svg.appendChild(el("path",{d,fill:"none",stroke,"stroke-width":1.6,"stroke-linejoin":"round","stroke-linecap":"round",opacity:.8}));
+    pts.forEach(p=> svg.appendChild(el("circle",{cx:p[0],cy:p[1],r:2.6,fill:"#f6e6b0"})));
+  }
+
+  /* ---------- vault art: a key turning inside the chart ring ---------- */
+  function buildVault(svg){
+    svg.innerHTML="";
+    svg.appendChild(defs());
+    const cx=200,cy=200;
+    svg.appendChild(el("circle",{cx,cy,r:150,fill:"none",stroke:"url(#goldGrad)","stroke-width":1.4,opacity:.5}));
+    svg.appendChild(el("circle",{cx,cy,r:120,fill:"none",stroke:"#7d9be0","stroke-width":1,opacity:.4,"stroke-dasharray":"3 7"}));
+    /* 12 ticks */
+    for(let i=0;i<12;i++){ const a=i/12*Math.PI*2; const[ax,ay]=pt(cx,cy,150,a),[bx,by]=pt(cx,cy,138,a);
+      svg.appendChild(el("line",{x1:ax.toFixed(1),y1:ay.toFixed(1),x2:bx.toFixed(1),y2:by.toFixed(1),stroke:"#d4af5f","stroke-width":1,opacity:.6})); }
+    /* shield + keyhole */
+    svg.appendChild(el("path",{d:"M200 110 L255 132 V200 C255 248 228 276 200 290 C172 276 145 248 145 200 V132 Z",fill:"rgba(42,26,94,.5)",stroke:"url(#goldGrad)","stroke-width":1.6}));
+    svg.appendChild(el("circle",{cx,cy:192,r:14,fill:"none",stroke:"#a9c2ff","stroke-width":2}));
+    svg.appendChild(el("path",{d:"M200 200 v34",stroke:"#a9c2ff","stroke-width":4,"stroke-linecap":"round"}));
+    svg.appendChild(el("circle",{cx,cy:200,r:64,fill:"url(#coreGrad)",opacity:.35}));
+  }
+
+  /* ---------- starfield ---------- */
+  (function starfield(){
+    const sf=document.getElementById("starfield");
+    const w=window.innerWidth, h=window.innerHeight, n=Math.min(140, Math.round(w*h/14000));
+    let html="";
+    for(let i=0;i<n;i++){
+      const x=(Math.random()*w).toFixed(0), y=(Math.random()*h).toFixed(0);
+      const r=(Math.random()*1.1+.3).toFixed(2), o=(Math.random()*.6+.2).toFixed(2);
+      html+=`<circle cx="${x}" cy="${y}" r="${r}" fill="#f5ecd6" opacity="${o}"/>`;
+    }
+    sf.innerHTML=html;
+  })();
+
+  /* ---------- build all the marks ---------- */
+  buildGlyph(document.getElementById("markGlyph"));
+  buildGlyph(document.getElementById("navGlyph"));
+  buildGlyph(document.getElementById("footGlyph"));
+  buildConstellation(document.getElementById("m1"),"Leo");
+  buildConstellation(document.getElementById("m2"),"Scorpius");
+  buildConstellation(document.getElementById("m3"),"Aquarius");
+  buildVault(document.getElementById("vaultArt"));
+
+  /* zodiac orbit row */
+  (function orbit(){
+    const track=document.getElementById("orbitTrack");
+    Object.keys(SIGNS).forEach(name=>{
+      const cell=document.createElement("div");
+      cell.className="glyph"; cell.title=name;
+      const s=el("svg",{viewBox:"0 0 100 100","aria-hidden":"true"});
+      cell.appendChild(s); track.appendChild(cell);
+      buildConstellation(s,name);
+    });
+  })();
+
+  /* ambient hero sigil (no draw stagger, just present + spin) */
+  const heroSvg=document.getElementById("heroSigil");
+  buildSigil(heroSvg,{intro:false, hero:true});
+  heroSvg.querySelector(".sigil") || heroSvg.classList.add("sigil");
+  if(!reduceMotion){ heroSvg.classList.add("alive"); }
+
+  /* =========================================================
+     INTRO SEQUENCE
+     ========================================================= */
+  const intro = document.getElementById("intro");
+  const sigil = document.getElementById("sigil");
+  const app   = document.getElementById("app");
+  const skipBtn = document.getElementById("skipBtn");
+  const seen = store.get("pkt_intro_seen") === "1";
+
+  function runIntro(){
+    const total = buildSigil(sigil,{intro:true, dur:1.0, startDelay:.1});
+    sigil.classList.add("go");
+    // bring sign-in in just before the geometry finishes, capped under 2.5s
+    const authAt = reduceMotion ? 60 : Math.min(1600, total*1000*0.7);
+    setTimeout(()=>{ intro.classList.add("auth-in"); if(!reduceMotion) sigil.classList.add("alive"); }, authAt);
+    setTimeout(()=> document.getElementById("email").focus(), authAt+260);
+  }
+  function quickIntro(){
+    // returning visitor: skip the self-draw, present sigil immediately, sign-in straight away
+    buildSigil(sigil,{intro:false});
+    sigil.classList.add("go");
+    if(!reduceMotion) sigil.classList.add("alive");
+    requestAnimationFrame(()=>{ intro.classList.add("auth-in"); setTimeout(()=>document.getElementById("email").focus(),200); });
+  }
+
+  if(reduceMotion){ quickIntro(); }
+  else if(seen){ quickIntro(); }
+  else { runIntro(); }
+
+  function rememberIntro(){ store.set("pkt_intro_seen","1"); }
+
+  skipBtn.addEventListener("click", ()=>{
+    rememberIntro();
+    if(!intro.classList.contains("auth-in")){
+      // jump straight to the sign-in state
+      buildSigil(sigil,{intro:false}); sigil.classList.add("go"); if(!reduceMotion) sigil.classList.add("alive");
+      intro.classList.add("auth-in");
+    }
+    document.getElementById("email").focus();
+    skipBtn.style.opacity="0";
+  });
+
+  /* =========================================================
+     SIGN-IN
+     ========================================================= */
+  const form=document.getElementById("authForm");
+  const email=document.getElementById("email");
+  const pass=document.getElementById("pass");
+  const msg=document.getElementById("authMsg");
+  const btn=document.getElementById("submitBtn");
+
+  function setError(text, fields){
+    msg.textContent=text; msg.classList.remove("ok");
+    (fields||[]).forEach(f=>f.parentElement.classList.add("invalid"));
+    form.classList.remove("shake"); void form.offsetWidth; if(!reduceMotion) form.classList.add("shake");
+  }
+  [email,pass].forEach(inp=> inp.addEventListener("input", ()=>{ inp.parentElement.classList.remove("invalid"); if(msg.textContent && !msg.classList.contains("ok")) msg.textContent=""; }));
+
+  function reveal(){
+    rememberIntro();
+    intro.classList.add("dismissed");
+    app.classList.add("revealed");
+    setTimeout(()=>{ intro.style.display="none"; document.querySelector(".nav a")?.focus(); }, 950);
+  }
+
+  form.addEventListener("submit", (e)=>{
+    e.preventDefault();
+    const emailOk = /\S+@\S+\.\S+/.test(email.value.trim());
+    const passOk = pass.value.length >= 4;
+    if(!emailOk || !passOk){
+      const bad=[]; if(!emailOk) bad.push(email); if(!passOk) bad.push(pass);
+      setError(!emailOk ? "Enter a valid email to continue." : "Passphrase needs at least 4 characters.", bad);
+      (bad[0]||email).focus();
+      return;
+    }
+    // success state: brief sealing animation, then reveal the site
+    btn.setAttribute("aria-busy","true");
+    msg.classList.add("ok"); msg.textContent="Chart unsealed.";
+    setTimeout(reveal, reduceMotion?150:780);
+  });
+
+  document.getElementById("newChart").addEventListener("click",(e)=>{ e.preventDefault(); msg.classList.remove("ok"); msg.textContent="Demo build. Any email and a 4+ character passphrase opens the chart."; });
+
+  /* top-of-site "Sign in" sends you back through the gate */
+  document.getElementById("topSignIn").addEventListener("click",(e)=>{
+    e.preventDefault();
+    app.classList.remove("revealed"); intro.style.display=""; intro.classList.remove("dismissed");
+    btn.removeAttribute("aria-busy"); msg.textContent=""; msg.classList.remove("ok");
+    email.focus();
+  });
+
+  /* =========================================================
+     SCROLL REVEALS + RESTRAINED PARALLAX
+     ========================================================= */
+  if("IntersectionObserver" in window){
+    const io=new IntersectionObserver((entries)=>{
+      entries.forEach(en=>{ if(en.isIntersecting){ en.target.classList.add("in"); io.unobserve(en.target); } });
+    },{threshold:.16, rootMargin:"0px 0px -8% 0px"});
+    document.querySelectorAll(".reveal").forEach(n=>io.observe(n));
+  } else { document.querySelectorAll(".reveal").forEach(n=>n.classList.add("in")); }
+
+  if(!reduceMotion){
+    const hero=document.getElementById("heroSigil");
+    let ticking=false;
+    function onScroll(){
+      if(ticking) return; ticking=true;
+      requestAnimationFrame(()=>{
+        const y=window.scrollY;
+        // gentle parallax + scale, transform only
+        hero.style.transform=`translate(-50%,calc(-50% + ${(y*0.12).toFixed(1)}px)) scale(${(1+y*0.00008).toFixed(4)})`;
+        hero.style.opacity = Math.max(0, 0.5 - y*0.0006).toFixed(3);
+        ticking=false;
+      });
+    }
+    window.addEventListener("scroll", onScroll, {passive:true});
+  }
+
+  /* =========================================================
+     OPTIONAL LOTTIE ENHANCEMENT
+     Loads only if a lottie player is already on the page.
+     Falls back silently to the SVG mark when offline / air-gapped.
+     ========================================================= */
+  if(window.lottie && window.PKT_LOTTIE){
+    try{
+      const host=document.getElementById("markGlyph");
+      host.innerHTML="";
+      window.lottie.loadAnimation({container:host, renderer:"svg", loop:false, autoplay:true, animationData:window.PKT_LOTTIE});
+    }catch(e){ buildGlyph(document.getElementById("markGlyph")); }
+  }
+})();
+</script>
+</body>
+</html>
