@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Planet KT · Access Ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --void:#05060f; --void-2:#0a0d22; --ink:#11142b; --panel:#141833; --panel-2:#1a1f3f;
+    --star:#f4f1e9; --muted:#9aa0c0; --faint:#5a608a; --line:#23284b;
+    --brass:#e8c07a; --brass-deep:#c9a24b; --gold-bright:#ffd98a;
+    --ok:#5ba8e8; --warn:#e8654f; --good:#5fe0c0;
+    --display:'Cinzel',serif; --serif:'Cormorant Garamond',Georgia,serif;
+    --body:'Inter',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    background:
+      radial-gradient(900px 600px at 82% -8%, #131a3a 0%, transparent 60%),
+      radial-gradient(1100px 700px at 10% 0%, #0d1130 0%, transparent 55%),
+      linear-gradient(180deg, var(--void-2) 0%, var(--void) 70%, #02030a 100%);
+    color:var(--star); font-family:var(--body); font-size:15px; line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--brass)}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+  .mono{font-family:var(--mono)}
+
+  /* ---------- top bar ---------- */
+  .bar{display:flex;align-items:center;justify-content:space-between;gap:16px;
+    padding:16px clamp(16px,4vw,40px);border-bottom:1px solid var(--line);
+    position:sticky;top:0;background:rgba(5,6,15,.72);backdrop-filter:blur(10px);z-index:6}
+  .brandline{display:flex;align-items:baseline;gap:12px;min-width:0}
+  .sigil{font-family:var(--display);font-weight:700;letter-spacing:.06em;color:var(--brass);font-size:1.05rem;white-space:nowrap}
+  .crumb{font-family:var(--mono);font-size:.7rem;letter-spacing:.26em;text-transform:uppercase;color:var(--faint)}
+  .bar-right{display:flex;align-items:center;gap:12px}
+  .who{font-family:var(--mono);font-size:.72rem;color:var(--muted);max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .btn{font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--star);background:var(--panel);border:1px solid var(--line);border-radius:9px;
+    padding:9px 14px;cursor:pointer;transition:.18s}
+  .btn:hover{border-color:var(--brass-deep);color:var(--gold-bright)}
+  .btn.primary{background:linear-gradient(180deg,var(--brass),var(--brass-deep));color:#1a1303;border-color:transparent;font-weight:700}
+  .btn.primary:hover{filter:brightness(1.06);color:#140d00}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+
+  .demo-tag{font-family:var(--mono);font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;
+    color:#1a1303;background:var(--gold-bright);border-radius:999px;padding:3px 9px;font-weight:700}
+
+  /* ---------- login gate ---------- */
+  .gate{min-height:calc(100vh - 64px);display:grid;place-items:center;padding:40px 0}
+  .card{width:min(420px,92vw);background:linear-gradient(180deg,var(--panel),var(--ink));
+    border:1px solid var(--line);border-radius:16px;padding:30px 28px;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+  .card h1{font-family:var(--display);font-weight:700;font-size:1.5rem;margin:0 0 4px;color:var(--gold-bright)}
+  .card .sub{font-family:var(--serif);font-style:italic;font-size:1.05rem;color:var(--muted);margin:0 0 22px}
+  label{display:block;font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin:0 0 6px}
+  .field{margin-bottom:16px}
+  input[type=email],input[type=password],input[type=text]{
+    width:100%;background:#0c1026;border:1px solid var(--line);border-radius:10px;color:var(--star);
+    font-family:var(--body);font-size:.95rem;padding:11px 13px;transition:.18s}
+  input:focus{outline:none;border-color:var(--brass-deep);box-shadow:0 0 0 3px rgba(201,162,75,.18)}
+  .gate .btn.primary{width:100%;padding:12px;font-size:.78rem;margin-top:4px}
+  .msg{font-family:var(--mono);font-size:.74rem;margin-top:14px;min-height:1.1em}
+  .msg.err{color:var(--warn)}
+  .msg.note{color:var(--muted)}
+  .gate-foot{margin-top:18px;font-family:var(--mono);font-size:.66rem;color:var(--faint);line-height:1.7}
+
+  /* ---------- dashboard ---------- */
+  .dash{padding:28px 0 80px;display:none}
+  .demo-banner{display:none;margin:0 0 22px;border:1px solid var(--brass-deep);border-radius:12px;
+    background:rgba(232,192,122,.07);padding:12px 16px;font-family:var(--mono);font-size:.76rem;color:var(--gold-bright)}
+  .demo-banner b{color:var(--star)}
+  .section-eyebrow{font-family:var(--mono);font-size:.66rem;letter-spacing:.24em;text-transform:uppercase;color:var(--faint);margin:0 0 12px}
+
+  .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:30px}
+  @media(max-width:780px){.cards{grid-template-columns:repeat(2,1fr)}}
+  .stat{position:relative;background:linear-gradient(180deg,var(--panel),var(--ink));
+    border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px;overflow:hidden}
+  .stat::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--brass),transparent)}
+  .stat .k{font-family:var(--mono);font-size:.64rem;letter-spacing:.16em;text-transform:uppercase;color:var(--faint)}
+  .stat .v{font-family:var(--display);font-weight:700;font-size:2rem;line-height:1.1;color:var(--star);margin-top:6px}
+  .stat .v small{font-family:var(--mono);font-size:.62rem;color:var(--muted);letter-spacing:.06em;display:block;margin-top:4px;font-weight:400}
+
+  .panelbox{background:linear-gradient(180deg,var(--panel),var(--ink));border:1px solid var(--line);border-radius:14px;padding:18px 18px 8px;margin-bottom:26px}
+  .panelhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+  .panelhead h2{font-family:var(--display);font-weight:600;font-size:1.05rem;margin:0;color:var(--gold-bright)}
+  .chart{width:100%;height:140px;display:block}
+  .chart text{font-family:var(--mono);fill:var(--faint);font-size:9px}
+  .bar-rect{fill:var(--brass-deep)}
+  .bar-rect:hover{fill:var(--gold-bright)}
+
+  .tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .search{position:relative}
+  .search input{width:240px;max-width:48vw;padding-left:32px}
+  .search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);opacity:.5}
+
+  .tablewrap{overflow-x:auto;border-radius:10px;border:1px solid var(--line)}
+  table{width:100%;border-collapse:collapse;font-size:.86rem;min-width:560px}
+  thead th{position:sticky;top:0;background:var(--panel-2);text-align:left;
+    font-family:var(--mono);font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
+    padding:11px 14px;border-bottom:1px solid var(--line);cursor:pointer;user-select:none;white-space:nowrap}
+  thead th .arrow{color:var(--brass);margin-left:5px}
+  tbody td{padding:11px 14px;border-bottom:1px solid rgba(35,40,75,.55);vertical-align:middle}
+  tbody tr:hover{background:rgba(232,192,122,.04)}
+  tbody tr:last-child td{border-bottom:none}
+  .email-cell{font-family:var(--mono);color:var(--star)}
+  .num{font-family:var(--mono);color:var(--star);text-align:right}
+  .when{font-family:var(--mono);color:var(--muted);white-space:nowrap}
+  .pill{font-family:var(--mono);font-size:.64rem;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+  .pill.fresh{color:var(--good);border-color:rgba(95,224,192,.4)}
+  .empty,.loading{padding:40px 16px;text-align:center;color:var(--muted);font-family:var(--mono);font-size:.82rem}
+  .count-note{font-family:var(--mono);font-size:.68rem;color:var(--faint);padding:10px 4px 4px}
+</style>
+</head>
+<body>
+
+  <div class="bar">
+    <div class="brandline">
+      <span class="sigil">✦ Planet KT</span>
+      <span class="crumb">Access Ledger</span>
+    </div>
+    <div class="bar-right">
+      <span id="demoTag" class="demo-tag" style="display:none">Demo data</span>
+      <span id="who" class="who"></span>
+      <button id="logoutBtn" class="btn" style="display:none">Sign out</button>
+    </div>
+  </div>
+
+  <!-- ---------- LOGIN GATE ---------- -->
+  <div class="gate" id="gate">
+    <div class="card">
+      <h1>Administrator sign-in</h1>
+      <p class="sub">Read the ledger. Mind the gate.</p>
+      <form id="loginForm" novalidate>
+        <div class="field">
+          <label for="email">Admin email</label>
+          <input id="email" type="email" autocomplete="username" placeholder="you@example.com" required>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" type="password" autocomplete="current-password" placeholder="••••••••" required>
+        </div>
+        <button class="btn primary" type="submit" id="loginBtn">Sign in</button>
+        <div class="msg note" id="loginMsg"></div>
+      </form>
+      <div class="gate-foot" id="gateFoot"></div>
+    </div>
+  </div>
+
+  <!-- ---------- DASHBOARD ---------- -->
+  <main class="dash wrap" id="dash">
+    <div class="demo-banner" id="demoBanner"></div>
+
+    <p class="section-eyebrow">Overview</p>
+    <div class="cards" id="cards"></div>
+
+    <div class="panelbox">
+      <div class="panelhead">
+        <h2>New sign-ins by day</h2>
+        <span class="count-note" id="chartNote"></span>
+      </div>
+      <svg class="chart" id="chart" viewBox="0 0 720 140" preserveAspectRatio="none" aria-hidden="true"></svg>
+    </div>
+
+    <div class="panelbox">
+      <div class="panelhead">
+        <h2>Everyone who has logged in</h2>
+        <div class="tools">
+          <div class="search">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9aa0c0" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+            <input id="search" type="text" placeholder="Filter by email…">
+          </div>
+          <button class="btn" id="exportCsv">Export CSV</button>
+          <button class="btn" id="exportJson">Export JSON</button>
+          <button class="btn" id="refresh">Refresh</button>
+        </div>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-sort="email">Email</th>
+              <th data-sort="count" style="text-align:right">Visits</th>
+              <th data-sort="first_seen">First seen</th>
+              <th data-sort="last_seen">Last seen</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="count-note" id="countNote"></div>
+    </div>
+  </main>
+
+<script>
+/* ============================================================================
+   PLANET KT — ACCESS LEDGER  (admin-only metrics view)
+
+   >>> WIRE TO YOUR BACKEND HERE <<<
+   Set API_BASE to your backend's origin. While it is "" the page runs in
+   DEMO mode with sample data so you can preview the UI.
+
+   The page expects three things from the backend. Match these, or tell me
+   your real shapes and I will adjust the page to them.
+
+   1) Admin sign-in
+      POST  {API_BASE}{PATHS.login}
+      body  { "email": "...", "password": "..." }
+      200   { "token": "..." }          // returned to the browser
+      401   (or any non-2xx)            // rejected
+      The backend decides who is an admin. Do NOT trust the page for that.
+
+   2) The ledger (admin only)
+      GET   {API_BASE}{PATHS.logins}
+      header  Authorization: Bearer <token>   (when AUTH_MODE='bearer')
+      200   { "users": [
+                { "email":"a@b.com", "count":5,
+                  "first_seen":"2026-06-01T12:00:00Z",
+                  "last_seen":"2026-06-20T09:30:00Z" }, ... ] }
+      The page is tolerant: it also accepts a bare array, or {logins:[...]}
+      / {data:[...]}, and per-row aliases (visits/login_count, firstSeen,
+      created_at, lastSeen, updated_at, user_email, etc).
+
+   3) (separate, on the PUBLIC site) record a login
+      POST  {API_BASE}{PATHS.event}   body { "email": "..." }
+      This is what the public login form calls so the ledger fills up.
+      Snippet for that is in my message — say the word and I wire it in.
+   ========================================================================= */
+  const API_BASE  = "";                 // e.g. "https://api.planet-kt.example.com"
+  const AUTH_MODE = "bearer";           // "bearer" | "cookie" | "none"
+  const PATHS = {
+    login : "/admin/login",
+    logins: "/admin/logins",
+    event : "/login-event"
+  };
+/* ========================================================================= */
+
+  const DEMO = !API_BASE;
+  const $ = s => document.querySelector(s);
+  const TOKEN_KEY = "pkt_admin_token";
+  let users = [], sort = { key:"last_seen", dir:-1 };
+
+  /* ---------- helpers ---------- */
+  const pick = (o, keys) => { for (const k of keys) if (o[k] != null && o[k] !== "") return o[k]; return null; };
+  function normalize(list){
+    return (list||[]).map(r => ({
+      email: String(pick(r,["email","Email","user_email","user","address"]) || "unknown"),
+      count: Number(pick(r,["count","visits","login_count","logins","hits"]) || 0),
+      first_seen: pick(r,["first_seen","firstSeen","created_at","created","first"]),
+      last_seen:  pick(r,["last_seen","lastSeen","updated_at","updated","last","seen"])
+    }));
+  }
+  function unwrap(data){
+    if (Array.isArray(data)) return data;
+    return data.users || data.logins || data.records || data.data || data.items || [];
+  }
+  function ts(v){ const t = v ? Date.parse(v) : NaN; return isNaN(t) ? 0 : t; }
+  function fmt(v){
+    const t = ts(v); if (!t) return "—";
+    const d = new Date(t);
+    return d.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}) +
+           " · " + d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
+  }
+  const DAY = 86400000;
+
+  /* ---------- demo dataset ---------- */
+  function demoData(){
+    const now = Date.now(), names = ["aria","jonah","priya","mateo","sloane","dev","noor","emerson","cara",
+      "luc","tamsin","ravi","odette","beck","yusuf","wren","ines","cole","saoirse","theo","nadia","bram","lola","ezra"];
+    const doms = ["gmail.com","proton.me","outlook.com","fastmail.com","icloud.com"];
+    return names.map((n,i) => {
+      const first = now - Math.floor(Math.random()*26+1)*DAY - Math.floor(Math.random()*DAY);
+      const count = 1 + Math.floor(Math.random()*9);
+      const last = Math.min(now - Math.floor(Math.random()*4)*DAY, first + count*Math.floor(Math.random()*3+1)*DAY);
+      return { email:`${n}@${doms[i%doms.length]}`, count, first_seen:new Date(first).toISOString(), last_seen:new Date(Math.max(last,first)).toISOString() };
+    });
+  }
+
+  /* ---------- auth ---------- */
+  async function signIn(email, password){
+    if (DEMO){ return { token:"demo-token" }; }
+    const res = await fetch(API_BASE + PATHS.login, {
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      credentials: AUTH_MODE==="cookie" ? "include" : "same-origin",
+      body: JSON.stringify({ email, password })
+    });
+    if (!res.ok){ const e = new Error("auth"); e.status = res.status; throw e; }
+    return res.json().catch(()=> ({}));
+  }
+  function authHeaders(){
+    const t = sessionStorage.getItem(TOKEN_KEY);
+    return (AUTH_MODE==="bearer" && t) ? { "Authorization":"Bearer "+t } : {};
+  }
+  async function fetchLedger(){
+    if (DEMO){ return demoData(); }
+    const res = await fetch(API_BASE + PATHS.logins, {
+      headers: authHeaders(),
+      credentials: AUTH_MODE==="cookie" ? "include" : "same-origin"
+    });
+    if (res.status === 401 || res.status === 403){ const e = new Error("denied"); e.status = res.status; throw e; }
+    if (!res.ok){ const e = new Error("http"); e.status = res.status; throw e; }
+    return unwrap(await res.json());
+  }
+
+  /* ---------- render ---------- */
+  function renderCards(){
+    const total = users.length;
+    const visits = users.reduce((a,u)=>a + (u.count||0), 0);
+    const wk = Date.now() - 7*DAY;
+    const active = users.filter(u => ts(u.last_seen) >= wk).length;
+    const newest = users.slice().sort((a,b)=> ts(b.first_seen)-ts(a.first_seen))[0];
+    const cards = [
+      { k:"Unique sign-ins", v:total, s:"distinct emails" },
+      { k:"Total visits", v:visits, s:"all sign-ins counted" },
+      { k:"Active this week", v:active, s:"seen in last 7 days" },
+      { k:"Newest", v: newest ? "1" : "0", s: newest ? newest.email : "no sign-ins yet" }
+    ];
+    $("#cards").innerHTML = cards.map(c => `
+      <div class="stat"><div class="k">${c.k}</div>
+      <div class="v">${c.v}<small>${c.s}</small></div></div>`).join("");
+  }
+
+  function renderChart(){
+    const svg = $("#chart"), W = 720, H = 140, pad = 22, days = 14;
+    const today = new Date(); today.setHours(0,0,0,0);
+    const buckets = Array.from({length:days}, (_,i) => ({ d: today.getTime() - (days-1-i)*DAY, n:0 }));
+    users.forEach(u => {
+      const t = ts(u.first_seen); if (!t) return;
+      const d = new Date(t); d.setHours(0,0,0,0);
+      const idx = Math.round((d.getTime() - buckets[0].d)/DAY);
+      if (idx >= 0 && idx < days) buckets[idx].n++;
+    });
+    const max = Math.max(1, ...buckets.map(b=>b.n));
+    const bw = (W - pad*2) / days;
+    let html = "";
+    [0, Math.ceil(max/2), max].forEach(g => {
+      const y = H - pad - (g/max)*(H - pad*2);
+      html += `<line x1="${pad}" y1="${y}" x2="${W-pad}" y2="${y}" stroke="#23284b" stroke-width="1"/>`;
+      html += `<text x="${pad-6}" y="${y+3}" text-anchor="end">${g}</text>`;
+    });
+    buckets.forEach((b,i) => {
+      const h = (b.n/max)*(H - pad*2), x = pad + i*bw + bw*0.18, w = bw*0.64, y = H - pad - h;
+      html += `<rect class="bar-rect" x="${x}" y="${y}" width="${w}" height="${Math.max(h,b.n?2:0)}" rx="2"><title>${b.n} on ${new Date(b.d).toLocaleDateString()}</title></rect>`;
+      if (i % 2 === 0){
+        const lbl = new Date(b.d).toLocaleDateString(undefined,{month:"numeric",day:"numeric"});
+        html += `<text x="${pad + i*bw + bw/2}" y="${H-6}" text-anchor="middle">${lbl}</text>`;
+      }
+    });
+    svg.innerHTML = html;
+    $("#chartNote").textContent = `last ${days} days`;
+  }
+
+  function renderRows(){
+    const q = $("#search").value.trim().toLowerCase();
+    let list = users.filter(u => !q || u.email.toLowerCase().includes(q));
+    list.sort((a,b) => {
+      let A = a[sort.key], B = b[sort.key];
+      if (sort.key === "email"){ A = (A||"").toLowerCase(); B = (B||"").toLowerCase(); return A<B? -sort.dir : A>B? sort.dir : 0; }
+      if (sort.key === "count"){ A = a.count||0; B = b.count||0; }
+      else { A = ts(A); B = ts(B); }
+      return (A - B) * sort.dir;
+    });
+    const wk = Date.now() - 7*DAY;
+    $("#rows").innerHTML = list.length ? list.map(u => {
+      const fresh = ts(u.last_seen) >= wk;
+      return `<tr>
+        <td class="email-cell">${u.email.replace(/</g,"&lt;")}</td>
+        <td class="num">${u.count||0}</td>
+        <td class="when">${fmt(u.first_seen)}</td>
+        <td class="when">${fmt(u.last_seen)} ${fresh?'<span class="pill fresh">recent</span>':''}</td>
+      </tr>`;
+    }).join("") : `<tr><td colspan="4" class="empty">No sign-ins match this filter yet.</td></tr>`;
+    document.querySelectorAll("thead th").forEach(th => {
+      const k = th.dataset.sort, a = th.querySelector(".arrow"); if (a) a.remove();
+      if (k === sort.key){ const s=document.createElement("span"); s.className="arrow"; s.textContent = sort.dir<0?"↓":"↑"; th.appendChild(s); }
+    });
+    $("#countNote").textContent = `${list.length} of ${users.length} sign-ins shown` + (DEMO ? " · sample data" : "");
+  }
+
+  function renderAll(){ renderCards(); renderChart(); renderRows(); }
+
+  /* ---------- export ---------- */
+  function download(name, text, type){
+    const b = new Blob([text], {type}); const url = URL.createObjectURL(b);
+    const a = document.createElement("a"); a.href = url; a.download = name; a.click();
+    setTimeout(()=>URL.revokeObjectURL(url), 1000);
+  }
+  function exportCsv(){
+    const head = "email,visits,first_seen,last_seen";
+    const body = users.map(u => [u.email, u.count||0, u.first_seen||"", u.last_seen||""]
+      .map(v => `"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
+    download(`planet-kt-signins-${new Date().toISOString().slice(0,10)}.csv`, head+"\n"+body, "text/csv");
+  }
+  function exportJson(){
+    download(`planet-kt-signins-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(users,null,2), "application/json");
+  }
+
+  /* ---------- flow ---------- */
+  function showDash(email){
+    $("#gate").style.display = "none";
+    $("#dash").style.display = "block";
+    $("#logoutBtn").style.display = "inline-block";
+    $("#who").textContent = email || "";
+    if (DEMO){
+      $("#demoTag").style.display = "inline-block";
+      const db = $("#demoBanner"); db.style.display = "block";
+      db.innerHTML = `<b>Demo mode.</b> Showing sample sign-ins. To go live, open this file and set <span class="mono">API_BASE</span> to your backend's URL.`;
+    }
+    loadLedger();
+  }
+  async function loadLedger(){
+    $("#rows").innerHTML = `<tr><td colspan="4" class="loading">Reading the ledger…</td></tr>`;
+    try {
+      users = normalize(await fetchLedger());
+      renderAll();
+    } catch (e){
+      const denied = e.status===401 || e.status===403;
+      $("#rows").innerHTML = `<tr><td colspan="4" class="empty">${
+        denied ? "The backend refused this session. Sign out and sign in again."
+               : "Could not reach the ledger. Check API_BASE and that the backend allows this origin (CORS)."
+      }</td></tr>`;
+    }
+  }
+
+  $("#loginForm").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const email = $("#email").value.trim(), pw = $("#password").value;
+    const msg = $("#loginMsg"), btn = $("#loginBtn");
+    if (!email || !pw){ msg.className="msg err"; msg.textContent="Enter an email and password."; return; }
+    btn.disabled = true; msg.className="msg note"; msg.textContent = DEMO ? "Opening demo…" : "Verifying with the backend…";
+    try {
+      const out = await signIn(email, pw);
+      if (out && out.token) sessionStorage.setItem(TOKEN_KEY, out.token);
+      showDash(email);
+    } catch (e){
+      msg.className = "msg err";
+      msg.textContent = e.status===401 ? "Sign-in rejected. Check the password, or that this account is an admin on the backend."
+        : (e.status ? `Backend returned ${e.status}.` : "Could not reach the backend. Check API_BASE and CORS.");
+    } finally { btn.disabled = false; }
+  });
+
+  $("#logoutBtn").addEventListener("click", () => {
+    sessionStorage.removeItem(TOKEN_KEY);
+    users = [];
+    $("#dash").style.display = "none";
+    $("#logoutBtn").style.display = "none";
+    $("#who").textContent = "";
+    $("#password").value = "";
+    $("#gate").style.display = "grid";
+    $("#loginMsg").textContent = "";
+  });
+
+  $("#search").addEventListener("input", renderRows);
+  $("#refresh").addEventListener("click", loadLedger);
+  $("#exportCsv").addEventListener("click", exportCsv);
+  $("#exportJson").addEventListener("click", exportJson);
+  document.querySelectorAll("thead th").forEach(th => th.addEventListener("click", () => {
+    const k = th.dataset.sort;
+    sort = (sort.key===k) ? { key:k, dir:-sort.dir } : { key:k, dir: k==="email"?1:-1 };
+    renderRows();
+  }));
+
+  /* boot */
+  $("#gateFoot").innerHTML = DEMO
+    ? "Running in demo mode (API_BASE is empty). Any email and password opens the sample ledger."
+    : `Connected to <span class="mono">${API_BASE}</span>. Access is verified by the backend.`;
+  if (DEMO) $("#demoTag").style.display = "inline-block";
+</script>
+</body>
+</html>
